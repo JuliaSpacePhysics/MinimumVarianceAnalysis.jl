@@ -47,18 +47,27 @@ end
 end
 
 @testitem "issuccess quality ratio" begin
-    using LinearAlgebra: I
+    using LinearAlgebra: I, Diagonal
     using MinimumVarianceAnalysis: MVAResult
 
-    F(λ, field) = MVAResult(λ, Matrix(1.0I, length(λ), length(λ)), zeros(length(λ)), 10, field)
+    F(λ, field, noise = nothing, noise_n = 0; n = 10) =
+        MVAResult(λ, Matrix(1.0I, length(λ), length(λ)), zeros(length(λ)), n, field, noise, noise_n)
     # MVAE needs λ₁ ≫ λ₂; MVAB needs λ₂ ≫ λ₃
     @test issuccess(F([100.0, 5.0, 1.0], :E))
     @test !issuccess(F([100.0, 5.0, 1.0], :B))
     @test issuccess(F([3.0, 2.5, 0.1], :B))
     @test !issuccess(F([3.0, 2.5, 0.1], :E))
+    @test !issuccess(F([3.0, 2.5, 0.0], :E))  # noiseless 2-D structure is not 1-D
     @test issuccess(F([3.0, 2.5, 0.1], :E); r0 = 1.1)
     # λ₃ must be the smallest eigenvalue, not the third of four
     @test_throws ArgumentError issuccess(F([4.0, 3.0, 2.0, 1.0], :B))
+    @test_throws ArgumentError issuccess(F([3.0, 2.5, 0.1], :B); r0 = 1.0)
+
+    # With background: baseline pass, short background (f), anisotropic noise along x₁, oversubtracted λ₃
+    @test issuccess(F([10.0, 5.0, 0.0], :B, 1.0I, 1000; n = 100))
+    @test !issuccess(F([10.0, 5.0, 0.0], :B, 1.0I, 25; n = 100))
+    @test !issuccess(F([6.0, 5.0, 0.0], :B, Diagonal([100.0, 1.0, 1.0]), 100; n = 100))
+    @test !issuccess(F([10.0, 3.5, -1.0], :B, 1.0I, 1000; n = 100))
 end
 
 @testitem "normal and normal_component_error follow field" begin
@@ -76,11 +85,13 @@ end
     @test normal_component_error(FB) ≈ sqrt(λ₃ / (M - 1) + (Δφ(λ₃, λ₂) * m[2])^2 + (Δφ(λ₃, λ₁) * m[1])^2)
     @test normal_component_error(FE) ≈ sqrt(λ₁ / (M - 1) + (Δφ(λ₁, λ₂) * m[2])^2 + (Δφ(λ₁, λ₃) * m[3])^2)
     @test normal_component_error(FB; M = 10) ≈ normal_component_error(FB) * sqrt((M - 1) / 9)
+    @test_throws ArgumentError normal_component_error(FB; M = 1)
 end
 
-@testitem "background removes the bias of anisotropic noise" begin
+@testitem "anisotropic noise and background" begin
     using LinearAlgebra
     using Random: Xoshiro
+    using Statistics: std, median
     using Unitful
     using MinimumVarianceAnalysis: normal, normal_component_error
 
@@ -89,8 +100,8 @@ end
     e = normalize([0.0, 1.0, 1.0])
     Σ½ = 0.3 * (I - e * e') + 0.01 * e * e'
     noise(N) = randn(rng, N, 3) * Σ½
-    t = range(-3, 3; length = 20_000)
-    B = [tanh.(t) 0.3 .* sech.(t) fill(0.5, length(t))] + noise(length(t))
+    signal(N) = (t = range(-3, 3; length = N); [tanh.(t) 0.3 .* sech.(t) fill(0.5, N)])
+    B = signal(20_000) + noise(20_000)
     before, after = noise(20_000) .+ [-1 0 0.5], noise(20_000) .+ [1 0 0.5]
     angle(n) = acosd(abs(n[3]))
 
@@ -101,27 +112,19 @@ end
     F = mva_eigen(B; dim = 1, background = (before, after))
     @test angle(normal(F)) < 3
     @test F.noise[3, 3] ≈ normal(F)' * Σ½^2 * normal(F) rtol = 0.05
+    @test angle(normal(mva_eigen(B; dim = 1, background = before))) < 3
 
     # a background in other units is converted to those of B
     Fu = mva_eigen(B .* u"nT"; dim = 1, background = (before .* 1.0e-9u"T", after .* u"nT"))
     @test ustrip.(u"nT^2", Fu.values) ≈ F.values
     @test ustrip(u"nT", normal_component_error(Fu)) ≈ normal_component_error(F)
-end
 
-@testitem "normal_component_error matches the scatter under anisotropic noise and a short background" begin
-    using LinearAlgebra
-    using Random: Xoshiro
-    using Statistics: std, median
-    using MinimumVarianceAnalysis: normal, normal_component_error
-
-    # Both the noise cross-covariance between eigenvectors and the background's sampling error each add ~30% here.
-    rng = Xoshiro(2)
-    e = normalize([0.0, 1.0, 1.0])
-    Σ½ = 0.3 * (I - e * e') + 0.01 * e * e'
-    noise(N) = randn(rng, N, 3) * Σ½
-    t = range(-3, 3; length = 2000)
-    S = [tanh.(t) 0.3 .* sech.(t) fill(0.5, length(t))]
-    Fs = [mva_eigen(S + noise(length(t)); dim = 1, background = (noise(1000) .+ [-1 0 0.5], noise(1000) .+ [1 0 0.5])) for _ in 1:200]
+    # normal_component_error matches Monte Carlo scatter under correlated noise (all off-diagonals nonzero) and short background
+    e3 = normalize([1.0, 1.0, 1.0])
+    Σ3½ = 0.3 * (I - e3 * e3') + 0.01 * e3 * e3'
+    noise3(N) = randn(rng, N, 3) * Σ3½
+    S = signal(2000) .+ [1.0 1.0 0.0]  # nonzero tangential means activate the δφ₃₁-δφ₃₂ cross-covariance
+    Fs = [mva_eigen(S + noise3(2000); dim = 1, background = (noise3(1000) .+ [0 1 0.5], noise3(1000) .+ [2 1 0.5])) for _ in 1:200]
     Bn = [abs(F.mean ⋅ normal(F)) for F in Fs]
     @test std(Bn) / median(normal_component_error.(Fs)) ≈ 1 atol = 0.2
 end

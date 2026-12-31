@@ -130,52 +130,57 @@ end
 # Without a background, noise is assumed isotropic with variance λ₃.
 function _signal_noise(F::MVAResult)
     λ = F.values
-    isnothing(F.noise) && return λ .- λ[3], λ[3] * I, 1
-    return max.(λ, zero(eltype(λ))), F.noise, 1 + F.n / F.noise_n
+    z = zero(first(λ))
+    if isnothing(F.noise)
+        λ₃ = max(λ[3], z)
+        return max.(λ .- λ₃, z), λ₃ * I, 1
+    end
+    return max.(λ, z), F.noise, 1 + F.n / F.noise_n
 end
+
+# Numerator of (M - 1) * Cov(δφ_{nk}, δφ_{nl}) under signal variances s², eigenbasis noise Σ, and background inflation f.
+_angle_cov_num(s², Σ, f, n, k, l = k) =
+    s²[n] * Σ[k, l] + (k == l) * s²[k] * Σ[n, n] + f * (Σ[n, n] * Σ[k, l] + Σ[n, k] * Σ[n, l])
 
 """
     issuccess(F::MVAResult; r0 = 5)
 
-Whether the normal is well determined: ``λ_i - λ_j > (r_0 - 1) V_j``, with ``(i, j) = (2, 3)`` for MVAB and ``(1, 2)``
-for MVAE, and ``V_j`` the larger of the variances of `B` and of `background` along ``𝐱_j``. 
-Without `background` this is ``λ_i/λ_j > r_0``.
+Whether the normal is well determined (requires `r0 > 1`).
+
+Without `background`, equivalent to `λ₂ > r0 * λ₃` for MVAB or `λ₁ > r0 * λ₂` for MVAE.
+With `background`, requires both excess-variance separation and perturbative angular stability toward both other eigenvectors; see the Method docs for the exact criteria.
 """
 function issuccess(F::MVAResult; r0 = 5)
     _check3(F)
-    λ = F.values
-    s², Σ = _signal_noise(F)
-    i, j = F.field == :E ? (1, 2) : (2, 3)
-    return λ[i] - λ[j] > (r0 - 1) * (s²[j] + Σ[j, j])
+    r0 > 1 || throw(ArgumentError("r0 must be > 1, got $r0"))
+    s², Σ, f = _signal_noise(F)
+    n, (i, j) = F.field == :E ? (1, (1, 2)) : (3, (2, 3))
+    s²[i] - s²[j] > (r0 - 1) * (s²[j] + Σ[j, j]) || return false
+    return all(1:3) do k
+        k == n && return true
+        r0 * (s²[n] - s²[k])^2 > (r0 - 1)^2 * _angle_cov_num(s², Σ, f, n, k)
+    end
 end
-
 
 """
     normal_component_error(F::MVAResult; M = F.n)
 
-Statistical error of the mean field's normal component, ``⟨𝐁⟩·𝐱₃`` for MVAB or ``⟨𝐄⟩·𝐱₁`` for MVAE:
+Statistical error of the mean field's normal component (`⟨B⟩·x₃` for MVAB, `⟨E⟩·x₁` for MVAE), for `M > 1` effective independent samples.
 
-``|Δ⟨𝐅·𝐱_n⟩| = \\sqrt{\\frac{s_n^2 + σ_n^2}{M-1} + ∑_{k ≠ n} (Δφ_{nk} ⟨𝐅⟩·𝐱_k)^2}``
-
-with the angular uncertainty of eigenvector ``n`` toward ``k``
-
-``|Δφ_{nk}| = \\sqrt{\\frac{σ_n^2 s_k^2 + σ_k^2 s_n^2 + (1 + n/n_b)(σ_n^2 σ_k^2 + σ_{nk}^4)}{(M-1)(λ_n - λ_k)^2}}``
-
-with signal variance ``s_k^2`` along eigenvector ``k``, noise covariance ``σ_{nk}^2`` (``σ_k^2 ≡ σ_{kk}^2``) in the
-eigenbasis, and ``1 + n/n_b`` the sampling error of a background of ``n_b`` samples against the ``n`` of `B`, assuming
-equal correlation times. Without `background`, ``σ_{nk}^2 = λ_3 δ_{nk}``, ``n_b = ∞`` and
-``s_k^2 = λ_k - λ_3``, which gives Sonnerup & Scheible (1998) ``|Δφ_{nk}| = \\sqrt{\\frac{λ_3}{M-1} \\frac{λ_n + λ_k - λ_3}{(λ_n - λ_k)^2}}``.
+Accounts for anisotropic `background` noise covariance (including angular cross-covariance) and background sampling error under equal correlation times.
+Without `background`, reduces to Sonnerup & Scheible (1998) Eqs. 8.23–8.24; see the Method docs for the formulas.
 """
 function normal_component_error(F::MVAResult; M = F.n)
     _check3(F)
-    λ, x = F.values, eachcol(F.vectors)
+    M > 1 || throw(ArgumentError("M must be > 1, got $M"))
     s², Σ, f = _signal_noise(F)
     n = F.field == :E ? 1 : 3
+    m = F.vectors' * F.mean
     var = s²[n] + Σ[n, n]
-    for k in 1:3
-        k == n && continue
-        Δφ² = (Σ[n, n] * s²[k] + Σ[k, k] * s²[n] + f * (Σ[n, n] * Σ[k, k] + Σ[n, k]^2)) / (λ[n] - λ[k])^2
-        var += Δφ² * dot(F.mean, x[k])^2
+    for k in 1:3, l in 1:3
+        (k == n || l == n) && continue
+        cov = _angle_cov_num(s², Σ, f, n, k, l) / ((s²[n] - s²[k]) * (s²[n] - s²[l]))
+        var += cov * m[k] * m[l]
     end
     return sqrt(var / (M - 1))
 end
