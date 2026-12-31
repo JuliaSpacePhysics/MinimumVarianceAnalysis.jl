@@ -21,7 +21,8 @@ MVAResult(values, vectors, mean, n, field) = MVAResult(values, vectors, mean, n,
 _check3(F::MVAResult) = length(F.values) == 3 || throw(ArgumentError("defined for 3 components, got $(length(F.values))"))
 
 function Base.show(io::IO, mime::MIME"text/plain", F::MVAResult)
-    println(io, "MVAResult (field = :", F.field, ", n = ", F.n, ")")
+    bg = isnothing(F.noise) ? "" : ", noise_n = $(F.noise_n)"
+    println(io, "MVAResult (field = :", F.field, ", n = ", F.n, bg, ")")
     println(io, "values:")
     show(io, mime, F.values)
     println(io, "\nvectors:")
@@ -29,8 +30,6 @@ function Base.show(io::IO, mime::MIME"text/plain", F::MVAResult)
 end
 
 @views normal(F::MVAResult) = F.field == :E ? F.vectors[:, 1] : F.vectors[:, end]
-
-is_right_handed(F::MVAResult) = det(F.vectors) > 0
 
 """
     mva(V, F=V; dim=nothing, kwargs...)
@@ -57,7 +56,7 @@ end
 function _mva_eigen(B, N, field, background)
     B̄, M = _moments(B, N)
     C, nbg = _pooled_cov(background, N)
-    λ, V = eigen(isnothing(C) ? M : Symmetric(M - C))
+    λ, V = eigen(isnothing(C) ? M : M - C)
     order = sortperm(λ; rev = true)
     vectors = V[:, order]
     noise = isnothing(C) ? nothing : vectors' * C * vectors
@@ -66,8 +65,9 @@ end
 
 _pooled_cov(::Nothing, N) = nothing, 0
 function _pooled_cov(bgs, N)
+    isempty(bgs) && return nothing, 0
     n = sum(b -> size(b, 1), bgs)
-    return sum(b -> size(b, 1) * parent(_moments(b, N)[2]), bgs) / n, n
+    return sum(b -> size(b, 1) * _moments(b, N)[2], bgs) / n, n
 end
 
 _samples(B, dim) = (data = unwrap(B); resolve_dim(B, dim) == 1 ? data : transpose(data))
@@ -96,13 +96,8 @@ end
 """
     mva_eigen(B; dim = nothing, field = :B, background = nothing, check = false) -> F::MVAResult
 
-Perform minimum variance analysis of the magnetic field `B` or maximum variance analysis of the electric field `E` when `field=:E`.
-
-`check=true` warns unless `issuccess(F)`.
-
-## Notes
-
-For a one-dimensional current layer, the tangential electric field components are approximately constant across the boundary, while the normal component exhibits the largest variation. Therefore, the eigenvector corresponding to the **maximum eigenvalue** ``λ_1`` (first column of `F.vectors`) gives an estimate of the boundary normal direction.
+Minimum variance analysis of `B`, or maximum variance analysis of `E` (`field = :E`).
+`dim` sets the sample dimension (inferred for time-axis containers); `background` subtracts pooled noise covariance of quiet interval(s); `check = true` warns unless `issuccess(F)`.
 """
 function mva_eigen(B; dim = nothing, check = false, field = :B, background = nothing)
     field in (:B, :E) || throw(ArgumentError("field must be :B or :E, got $(repr(field))"))

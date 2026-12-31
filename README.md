@@ -67,7 +67,7 @@ F.vectors   # eigenvectors are dimensionless directions
 
 ## Features and Roadmap
 
-- [x] Maximum Variance Analysis on Magnetic Field (MVAB)
+- [x] Minimum Variance Analysis on Magnetic Field (MVAB)
     - [ ] Constraint $〈B₃〉 = 0$
 - [x] Maximum Variance Analysis on Electric Field (MVAE)
     - [ ] Transformation to/from moving frame of reference

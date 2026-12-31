@@ -113,6 +113,7 @@ end
     @test angle(normal(F)) < 3
     @test F.noise[3, 3] ≈ normal(F)' * Σ½^2 * normal(F) rtol = 0.05
     @test angle(normal(mva_eigen(B; dim = 1, background = before))) < 3
+    @test isnothing(mva_eigen(B; dim = 1, background = ()).noise)
 
     # a background in other units is converted to those of B
     Fu = mva_eigen(B .* u"nT"; dim = 1, background = (before .* 1.0e-9u"T", after .* u"nT"))
