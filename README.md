@@ -2,9 +2,7 @@
 
 The main purpose of minimum or maximum variance analysis (MVA) is to find an estimator for the direction normal $\hat{𝐧}$ to one-dimensional structure, by minimisation of the variance along $\hat{𝐧}$ in excess of background noise
 
-$$
-σ^2 = \frac{1}{M} ∑_{m=1}^{M} |(𝐁^{(m)}-⟨𝐁⟩) · \hat{𝐧}|^2 - \frac{1}{∑_k M_k} ∑_k ∑_{m=1}^{M_k} |(𝐁_k^{(m)}-⟨𝐁_k⟩) · \hat{𝐧}|^2,
-$$
+$$σ^2 = \frac{1}{M} ∑_{m=1}^{M} |(𝐁^{(m)}-⟨𝐁⟩) · \hat{𝐧}|^2 - \frac{1}{∑_k M_k} ∑_k ∑_{m=1}^{M_k} |(𝐁_k^{(m)}-⟨𝐁_k⟩) · \hat{𝐧}|^2,$$
 
 where $𝐁_k$ are optional quiet intervals of $M_k$ samples.
 
@@ -28,7 +26,7 @@ mva(B; dim = 1)              # rotate samples into variance frame
 mva(B, F; dim = 1)           # rotate any data (e.g. velocity) into F's frame
 ```
 
-Pass the quiet intervals $𝐁_k$ as `background`:
+Pass one or more quiet intervals $𝐁_k$ as `background` (an array, tuple, or vector):
 
 ```julia
 F = mva_eigen(B[transition, :]; dim = 1, background = (B[before, :], B[after, :]))
@@ -36,7 +34,7 @@ F.values     # excess variance over the background (may be negative)
 F.noise      # background covariance in the eigenbasis
 ```
 
-Anisotropic noise (e.g. Alfvénic fluctuations, with little variance along 𝐁₀) biases the normal toward the noise's least-variance direction. The bias is systematic, so `issuccess` and `normal_component_error`, which measure only random error, can still report a reliable normal ([test](test/runtests.jl)). Pass `background` to remove the bias.
+Anisotropic noise (e.g. Alfvénic fluctuations, with little variance along 𝐁₀) biases the normal toward the noise's least-variance direction. The bias is systematic, so `issuccess` and `normal_component_error`, which measure only random error, can still report a reliable normal ([test](test/runtests.jl)). Pass `background` to remove the bias; see [Method and Error Estimates](docs/src/method.md) for the covariance-subtraction, quality, and error formulas.
 
 - Default to a background whenever quiet data ≳ 10× longer than the transition is available; under isotropic noise it then costs little.
 - A shorter background adds noise: use it only if its own eigenvalue ratio shows clear anisotropy (≳ 2), or if normals with and without it disagree beyond `normal_component_error`.
@@ -50,7 +48,7 @@ F = mva_eigen(E; dim = 1, field = :E)
 normal(F)    # maximum-variance direction
 ```
 
-Containers that carry their times (`DimArray`, SpaceDataModel's `DataVariable`) default to their time dimension.
+Containers that carry their times (`DimArray`, SpaceDataModel's `DataVariable`) default to their time dimension; plain matrices must pass `dim`.
 Unitful, DynamicQuantities and FlexUnits inputs are supported:
 
 ```julia

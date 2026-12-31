@@ -1,23 +1,4 @@
-# MinimumVarianceAnalysis
-
-[![DOI](https://zenodo.org/badge/1046063112.svg)](https://doi.org/10.5281/zenodo.18635364)
-[![version](https://juliahub.com/docs/General/MinimumVarianceAnalysis/stable/version.svg)](https://juliahub.com/ui/Packages/General/MinimumVarianceAnalysis)
-
-A Julia package for minimum or maximum variance analysis (MVA).
-
-## API Reference
-
-```@autodocs
-Modules = [MinimumVarianceAnalysis]
-```
-
-Error estimates for MVA:
-
-```@docs; canonical=false
-MinimumVarianceAnalysis.normal_component_error
-```
-
-## Validation with PySPEDAS
+# Validation with PySPEDAS
 
 References: [`mva_eigen`](@ref), [test_minvar.py - PySPEDAS](https://github.com/spedas/pyspedas/blob/master/pyspedas/cotrans_tools/tests/test_minvar.py)
 
@@ -44,14 +25,14 @@ py_mva_mat = PyArray(pytest.mat.y[0])'
 @assert all(isapprox_eigenvector.(eachcol(jl_mva_mat), eachcol(py_mva_mat)))
 ```
 
-Since eigenvectors are only unique up to sign; therefore, the test checks if each Julia eigenvector is approximately equal to the corresponding Python eigenvector or its negative.
+Since eigenvectors are only unique up to sign, the test checks if each Julia eigenvector is approximately equal to the corresponding Python eigenvector or its negative.
 
-### Benchmark
+## Benchmark
 
 ```@example pyspedas
 using Chairmarks
 @b mva_eigen(thb_fgs_gsm), minvar_matrix_make("idl_thb_fgs_gsm_mvaclipped1")
 ```
 
-Julia demonstrates a performance advantage of approximately 1000 times over Python, with significantly reduced memory allocations. 
+Julia demonstrates a performance advantage of approximately 1000 times over Python, with significantly reduced memory allocations.
 Moreover, Julia's implementation is generalized for N-dimensional data.

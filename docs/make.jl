@@ -1,15 +1,12 @@
 using MinimumVarianceAnalysis
-using Documenter
+using JuliaSpacePhysicsDocs
 
-makedocs(;
-    modules = [MinimumVarianceAnalysis],
-    sitename = "MinimumVarianceAnalysis.jl",
-    format = Documenter.HTML(;),
+build_docs(
+    MinimumVarianceAnalysis;
     pages = [
         "Home" => "index.md",
+        "Method" => "method.md",
+        "Validation" => "validation.md",
+        "API" => "api.md",
     ],
-)
-
-deploydocs(;
-    repo = "github.com/JuliaSpacePhysics/MinimumVarianceAnalysis.jl"
 )
