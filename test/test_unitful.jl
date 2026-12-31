@@ -1,35 +1,25 @@
-@testitem "Unitful input infers field" begin
-    using Unitful
-
-    E = hcat(0.1 .* ones(7), 0.05 .* ones(7), cosd.(0:30:180))
-    FE = mva_eigen(E .* u"mV/m"; dim = 1)
-    @test FE.field == :E
-    @test FE.vectors[:, 1] ≈ [0.0, 0.0, 1.0] || FE.vectors[:, 1] ≈ [0.0, 0.0, -1.0]
-end
-
 @testitem "Quantity packages infer field and preserve units" begin
-    using DynamicQuantities
-    using FlexUnits
-    import FlexUnits.UnitRegistry
+    import Unitful, DynamicQuantities, FlexUnits
+    using MinimumVarianceAnalysis: normal_component_error
 
     B = hcat(cosd.(0:30:180), sind.(0:30:180), 0.1 .* ones(7))
-    F = mva_eigen(B; dim = 1)
-
-    dq_B = B .* DynamicQuantities.uparse("T")
-    dq_F = mva_eigen(dq_B; dim = 1)
-    @test DynamicQuantities.ustrip.(dq_F.values) ≈ F.values
-    @test all(DynamicQuantities.dimension.(dq_F.values) .== Ref(DynamicQuantities.dimension(DynamicQuantities.uparse("T")^2)))
-    @test dq_F.vectors ≈ F.vectors
-
-    flex_B = B .* UnitRegistry.uparse("T")
-    flex_F = mva_eigen(flex_B; dim = 1)
-    @test FlexUnits.ustrip.(flex_F.values) ≈ F.values
-    @test all(FlexUnits.dimension.(flex_F.values) .== Ref(FlexUnits.dimension(UnitRegistry.uparse("T")^2)))
-    @test flex_F.vectors ≈ F.vectors
-
     E = hcat(0.1 .* ones(7), 0.05 .* ones(7), cosd.(0:30:180))
-    dq_E = mva_eigen(E .* DynamicQuantities.uparse("V/m"); dim = 1)
-    flex_E = mva_eigen(E .* UnitRegistry.uparse("V/m"); dim = 1)
-    @test dq_E.vectors[:, 1] ≈ [0.0, 0.0, 1.0] || dq_E.vectors[:, 1] ≈ [0.0, 0.0, -1.0]
-    @test flex_E.vectors[:, 1] ≈ [0.0, 0.0, 1.0] || flex_E.vectors[:, 1] ≈ [0.0, 0.0, -1.0]
+    FB = mva_eigen(B; dim = 1)
+
+    for (uB, uE, strip, dim) in (
+        (Unitful.uparse("T"), Unitful.uparse("mV/m"), Unitful.ustrip, Unitful.dimension),
+        (DynamicQuantities.uparse("T"), DynamicQuantities.uparse("V/m"), DynamicQuantities.ustrip, DynamicQuantities.dimension),
+        (FlexUnits.UnitRegistry.uparse("T"), FlexUnits.UnitRegistry.uparse("V/m"), FlexUnits.ustrip, FlexUnits.dimension),
+    )
+        Fq = mva_eigen(B .* uB; dim = 1)
+        @test Fq.field == :B
+        @test strip.(Fq.values) ≈ FB.values
+        @test all(dim.(Fq.values) .== Ref(dim(uB^2)))
+        @test Fq.vectors ≈ FB.vectors
+        @test dim(normal_component_error(Fq)) == dim(uB)
+
+        FE = mva_eigen(E .* uE; dim = 1)
+        @test FE.field == :E
+        @test FE.vectors[:, 1] ≈ [0.0, 0.0, 1.0] || FE.vectors[:, 1] ≈ [0.0, 0.0, -1.0]
+    end
 end
