@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Validation · MinimumVarianceAnalysis.jl</title><meta name="title" content="Validation · MinimumVarianceAnalysis.jl"/><meta property="og:title" content="Validation · MinimumVarianceAnalysis.jl"/><meta property="twitter:title" content="Validation · MinimumVarianceAnalysis.jl"/><meta name="description" content="Documentation for MinimumVarianceAnalysis.jl."/><meta property="og:description" content="Documentation for MinimumVarianceAnalysis.jl."/><meta property="twitter:description" content="Documentation for MinimumVarianceAnalysis.jl."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">MinimumVarianceAnalysis.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Home</a></li><li><a class="tocitem" href="../method/">Method</a></li><li class="is-active"><a class="tocitem" href>Validation</a><ul class="internal"><li><a class="tocitem" href="#Benchmark"><span>Benchmark</span></a></li></ul></li><li><a class="tocitem" href="../api/">API</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Validation</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Validation</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/JuliaSpacePhysics/MinimumVarianceAnalysis.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/JuliaSpacePhysics/MinimumVarianceAnalysis.jl/blob/main/docs/src/validation.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Validation-with-PySPEDAS"><a class="docs-heading-anchor" href="#Validation-with-PySPEDAS">Validation with PySPEDAS</a><a id="Validation-with-PySPEDAS-1"></a><a class="docs-heading-anchor-permalink" href="#Validation-with-PySPEDAS" title="Permalink"></a></h1><p>References: <a href="../api/#MinimumVarianceAnalysis.mva_eigen-Tuple{Any}"><code>mva_eigen</code></a>, <a href="https://github.com/spedas/pyspedas/blob/master/pyspedas/cotrans_tools/tests/test_minvar.py">test_minvar.py - PySPEDAS</a></p><pre><code class="language-julia hljs">using MinimumVarianceAnalysis
+using PySPEDAS
+using PySPEDAS.PythonCall
+@py import pyspedas.cotrans_tools.tests.test_minvar: TestMinvar
+@py import pyspedas.cotrans_tools.minvar_matrix_make: minvar_matrix_make
+
+isapprox_eigenvector(v1, v2) = isapprox(v1, v2) || isapprox(v1, -v2)
+
+pytest = TestMinvar()
+pytest.setUpClass()
+
+thb_fgs_gsm = get_data(&quot;idl_thb_fgs_gsm_mvaclipped1&quot;)
+jl_mva_eigen = mva_eigen(thb_fgs_gsm)
+jl_mva_mat = jl_mva_eigen.vectors
+jl_mva_vals = jl_mva_eigen.values
+
+py_mva_vals = PyArray(pytest.vals.y) |&gt; vec
+py_mva_mat = PyArray(pytest.mat.y[0])&#39;
+@assert isapprox(jl_mva_vals, py_mva_vals)
+@assert all(isapprox_eigenvector.(eachcol(jl_mva_mat), eachcol(py_mva_mat)))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Found dependencies: /home/runner/.julia/packages/CondaPkg/eB7PI/CondaPkg.toml
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Found dependencies: /home/runner/.julia/packages/PySPEDAS/3mgxR/CondaPkg.toml
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Found dependencies: /home/runner/.julia/packages/PythonCall/cwH4g/CondaPkg.toml
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Resolving changes
+<span class="sgr32"><span class="sgr1">             </span>+ certifi</span>
+<span class="sgr32"><span class="sgr1">             </span>+ libpython</span>
+<span class="sgr32"><span class="sgr1">             </span>+ libstdcxx</span>
+<span class="sgr32"><span class="sgr1">             </span>+ libstdcxx-ng</span>
+<span class="sgr32"><span class="sgr1">             </span>+ netcdf4</span>
+<span class="sgr32"><span class="sgr1">             </span>+ openssl</span>
+<span class="sgr32"><span class="sgr1">             </span>+ pyspedas (pip)</span>
+<span class="sgr32"><span class="sgr1">             </span>+ python</span>
+<span class="sgr32"><span class="sgr1">             </span>+ python-gil</span>
+<span class="sgr32"><span class="sgr1">             </span>+ uv</span>
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Initialising pixi
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">/home/runner/.julia/artifacts/0e213cdb8c164f49742d680ef895957f374ba3d8/bin/pixi</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">init</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">--format pixi</span>
+<span class="sgr32"><span class="sgr1">             </span></span>└ <span class="sgr90">/home/runner/work/MinimumVarianceAnalysis.jl/MinimumVarianceAnalysis.jl/docs/.CondaPkg</span>
+✔ Created /home/runner/work/MinimumVarianceAnalysis.jl/MinimumVarianceAnalysis.jl/docs/.CondaPkg/pixi.toml
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Detecting platform
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">/home/runner/.julia/artifacts/0e213cdb8c164f49742d680ef895957f374ba3d8/bin/pixi</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">workspace</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">platform</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">add</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">--manifest-path /home/runner/work/MinimumVarianceAnalysis.jl/MinimumVarianceAnalysis.jl/docs/.CondaPkg/pixi.toml</span>
+<span class="sgr32"><span class="sgr1">             </span></span>└ <span class="sgr90">--auto-detect</span>
+✔ Added platform linux-64-archspec-x86-64-v4-glibc-2-43-linux-7-0-0 (detected from this machine)
+
+  This platform is written to pixi.toml and shared with everyone using the workspace.
+  Auto-detection captures your machine exactly, which is often more specific than needed.
+
+  After installing, `pixi info` shows each environment&#39;s &quot;Minimum platform&quot; -- what the
+  installed packages actually require -- so you can see which ones are safe to drop.
+
+  Refine it:
+    pixi workspace platform edit linux-64-archspec-x86-64-v4-glibc-2-43-linux-7-0-0 ...   # rename / drop virtual packages
+    pixi workspace platform move linux-64-archspec-x86-64-v4-glibc-2-43-linux-7-0-0 ...   # change its priority
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Wrote /home/runner/work/MinimumVarianceAnalysis.jl/MinimumVarianceAnalysis.jl/docs/.CondaPkg/pixi.toml
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">[dependencies]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">python-gil = &quot;*&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">openssl = &quot;&gt;=3, &lt;3.6&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">uv = &quot;&gt;=0.4&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">libstdcxx = &quot;&gt;=3.4,&lt;16.2&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">libstdcxx-ng = &quot;&gt;=3.4,&lt;16.2&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">certifi = &quot;*&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">netcdf4 = &quot;*&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    [dependencies.python]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    version = &quot;&gt;=3.11,!=3.14.0,!=3.14.1,&lt;4, &gt;=3.10,&lt;3.15&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    build = &quot;*cp*&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    channel = &quot;conda-forge&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    [dependencies.libpython]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    version = &quot;*&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    channel = &quot;conda-forge&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">[pypi-dependencies]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">pyspedas = &quot;&gt;=2.2.2&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">[workspace]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">name = &quot;.CondaPkg&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">description = &quot;automatically generated by CondaPkg.jl&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">channel-priority = &quot;strict&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">channels = [&quot;conda-forge&quot;]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    [[workspace.platforms]]</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    platform = &quot;linux-64&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    linux = &quot;7.0.0&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">    glibc = &quot;2.43&quot;</span>
+<span class="sgr32"><span class="sgr1">             </span></span>└ <span class="sgr90">    archspec = &quot;x86_64_v4&quot;</span>
+<span class="sgr32"><span class="sgr1">    CondaPkg </span></span>Installing packages
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">/home/runner/.julia/artifacts/0e213cdb8c164f49742d680ef895957f374ba3d8/bin/pixi</span>
+<span class="sgr32"><span class="sgr1">             </span></span>│ <span class="sgr90">install</span>
+<span class="sgr32"><span class="sgr1">             </span></span>└ <span class="sgr90">--manifest-path /home/runner/work/MinimumVarianceAnalysis.jl/MinimumVarianceAnalysis.jl/docs/.CondaPkg/pixi.toml</span>
+ WARN Skipped running the post-link scripts because `run-post-link-scripts` = `false`
+	- bin/.openmpi-post-link.sh
+	- bin/.ucc-post-link.sh
+	- bin/.ucx-post-link.sh
+
+To enable them, run:
+	pixi config set --local run-post-link-scripts insecure
+
+More info:
+	https://pixi.sh/latest/reference/pixi_configuration/#run-post-link-scripts
+
+✔ The default environment has been installed.
+01-Jan-27 01:41:54: Downloading https://github.com/spedas/test_data/raw/refs/heads/main/cotrans_tools/mva_python_validate.tplot to _testing_output/cotrans_tools/cotrans_tools/mva_python_validate.tplot
+01-Jan-27 01:41:54: Download of _testing_output/cotrans_tools/cotrans_tools/mva_python_validate.tplot complete, 2.282 MB in 0.8 sec (2.992 MB/sec) (transfer_normal)
+01-Jan-27 01:41:54: del_data: No valid tplot variables found, returning
+01-Jan-27 01:41:55: store_data: Data array for variable thb_fgs_gsm_mvaclipped1_mva_mat has 3 dimensions, but only 1 v_n keys plus time. Adding empty v_n keys.</code></pre><p>Since eigenvectors are only unique up to sign, the test checks if each Julia eigenvector is approximately equal to the corresponding Python eigenvector or its negative.</p><h2 id="Benchmark"><a class="docs-heading-anchor" href="#Benchmark">Benchmark</a><a id="Benchmark-1"></a><a class="docs-heading-anchor-permalink" href="#Benchmark" title="Permalink"></a></h2><pre><code class="language-julia hljs">using Chairmarks
+@b mva_eigen(thb_fgs_gsm), minvar_matrix_make(&quot;idl_thb_fgs_gsm_mvaclipped1&quot;)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">(521.000 ns (1 allocs: 96 bytes), 1.082 ms (3 allocs: 48 bytes))</code></pre><p>Julia demonstrates a performance advantage of approximately 1000 times over Python, with significantly reduced memory allocations. Moreover, Julia&#39;s implementation is generalized for N-dimensional data.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../method/">« Method</a><a class="docs-footer-nextpage" href="../api/">API »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 1 January 2027 01:42">Friday 1 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
