@@ -22,7 +22,7 @@ F = mva_eigen(B; dim = 1)    # MVAResult: values (λ₁ ≥ λ₂ ≥ λ₃), ei
 normal(F)                    # minimum-variance direction for magnetic-field MVA
 issuccess(F; r0 = 5)         # normal well determined if excess variance along the intermediate axis > (r0 - 1) × variance along the normal
 normal_component_error(F; M = F.n)  # statistical error of field·normal
-mva(B; dim = 1)              # rotate samples into variance frame
+mva(B; dim = 1);             # rotate samples into variance frame
 mva(B, F; dim = 1)           # rotate any data (e.g. velocity) into F's frame
 ```
 
